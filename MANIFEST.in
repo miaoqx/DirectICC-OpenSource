@@ -1,0 +1,7 @@
+include README.md README.zh-CN.md THIRD_PARTY.md
+include LICENSE CITATION.cff CONTRIBUTING.md CHANGELOG.md
+include docs/input.md docs/physics.md docs/validation.md
+include examples/run_example.py examples/synthetic-e2.html
+include tests/test_input.py tests/test_interface.py tests/test_physics.py tests/test_release.py
+include src/directicc/viewer.html
+global-exclude *.py[cod] *.csv *.json *.whl *.zip *.exe *.dll

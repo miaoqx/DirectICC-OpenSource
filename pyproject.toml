@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "directicc"
+version = "1.0.0"
+authors = [{ name = "Qingxiang Miao" }]
+license = "MIT"
+license-files = ["LICENSE"]
+description = "Internal conversion radial integrals from supplied reduced electron wavefunctions"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+keywords = ["internal conversion", "nuclear physics", "radial integration"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+"Author profile" = "https://github.com/miaoqx"
+
+[project.scripts]
+directicc = "directicc.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["directicc"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+directicc = ["viewer.html"]

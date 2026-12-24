@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>DirectICC · 径向积分</title>
+<style>
+:root{--ink:#172e3a;--muted:#526975;--soft:#768a93;--paper:#fff;--line:#dce5e7;--bg:#f1f5f5;--teal:#06756d;--tint:#e6f5f1;--rust:#b74c29;--blue:#275da2;--gold:#9a5b13;--mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,dl,dd,figure{margin:0}button,select{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+button,select,a{touch-action:manipulation}
+button:hover,select:hover{background:#f1f6f6}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #62b6d8;outline-offset:2px}
+button{border-radius:6px;padding:6px 11px;font-size:13px;font-weight:550}
+.wrap{max-width:1480px;padding:0 clamp(16px,3.2vw,52px);margin:auto}
+.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between{justify-content:space-between}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+header>.wrap{height:62px;gap:8px}
+.brand{font:bold 21px/1.1 system-ui;letter-spacing:-.75px;gap:8px}
+.brand b{color:var(--teal)}
+.brand svg{width:32px;height:32px}
+.version{font:12px var(--mono);color:var(--muted);letter-spacing:0;margin-left:2px}
+.separator{height:20px;border-left:1px solid var(--line);margin:0 4px}
+.subtitle,.small,footer{font-size:12px;color:var(--muted)}
+.outline,select{border:1px solid #cbd8dc;background:var(--paper);border-radius:7px;padding:6px 10px;line-height:1.4;font-size:13px}
+.primary{background:var(--teal);color:white;border:1px solid var(--teal);gap:6px}
+.primary:hover{background:#05594f}
+.intro{padding:22px 0 20px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px}
+h1{font-size:clamp(21px,2vw,29px);line-height:1.35;letter-spacing:-.03em}
+.tag,.status{display:inline-flex;align-items:center;gap:4px;border-radius:5px;font-size:11px;line-height:1.4;letter-spacing:.02em;font-weight:650;background:var(--tint);color:#06655b;padding:3px 7px}
+.tag[data-synthetic=true],.status:not(.PASS){color:#8b4b15;background:#fff1da}
+.REVIEW:before,.WEAK:before{content:"!";font-weight:800}
+#metadata{color:var(--muted);font-size:13px;margin-top:6px;gap:5px 18px}
+#totals{display:flex;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:10px;background:white}
+.total{padding:9px 18px;min-width:171px}
+.total+.total{border-left:1px solid var(--line)}
+.total strong{display:block;margin-top:2px;font:600 19px/1.3 var(--mono);letter-spacing:-.02em}
+.total>div{color:var(--muted);font-weight:600;font-size:12px}
+#warning{border-left:3px solid #ad621e;background:#fff2de;padding:10px 14px;color:#7a4517;margin-bottom:14px}
+.layout{display:grid;grid-template-columns:274px minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:11px;box-shadow:0 1px 2px #132d3910;min-width:0}
+aside .section{padding:16px}
+.section+.section,figure+figure,.bottom{border-top:1px solid var(--line)}
+h2{font-size:15px;line-height:1.4}h3{font-size:14px}
+.switch{display:inline-flex;flex-wrap:nowrap;gap:2px;background:#edf2f3;border-radius:7px;padding:3px}
+.switch button{border:1px solid transparent;line-height:1.25;padding:5px 10px;white-space:nowrap;font-size:12px;color:var(--muted)}
+.switch button[aria-pressed=true]{border-color:#d6e2e3;box-shadow:0 1px 2px #173f5012;color:var(--teal);background:white}
+#channels{display:grid;gap:7px;margin:12px 0;max-height:252px;overflow:auto;padding:2px}
+.wave{display:block;text-align:left;border:1px solid #dfe7ea;padding:10px 11px;width:100%;background:white;border-radius:8px}
+.wave[aria-pressed=true]{border-color:#52a39a;box-shadow:0 0 0 1px #52a39a;background:#f0faf7}
+.wave b{font:600 15px var(--mono)}
+.wave .fraction{font:12px var(--mono);color:var(--muted)}
+.track{height:4px;overflow:hidden;background:#dfe9e8;border-radius:4px;margin-top:8px}
+.track span{display:block;height:100%;background:#8aa6a8}
+.wave[aria-pressed=true] .track span{background:var(--teal)}
+.wave .num{font:13px var(--mono);margin-top:6px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 8px;font-size:12px;margin-top:13px;align-items:baseline}
+dt{color:var(--muted)}dd{text-align:right;font:13px var(--mono)}
+.note{padding-top:10px;font-size:12px;color:var(--muted);line-height:1.65}
+#statusNote{margin-top:12px;padding:9px 11px;background:#f2f7f7;border-radius:6px}
+#statusNote.attention{background:#fff1da;color:#784315}
+.toolbar,.readout,.bottom{padding:12px 18px}
+.toolbar{gap:10px 16px}
+.control{gap:7px}
+.readout{border-block:1px solid var(--line);background:#f6f9f9;font-size:12px;gap:5px 15px;color:var(--muted);padding-block:8px}
+.readout b{font:600 13px var(--mono);color:var(--ink)}
+#pin{margin-left:auto;color:var(--teal);font-size:12px}
+#pin:disabled{cursor:default;color:var(--muted)}
+figure{padding:12px 17px 4px}
+figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:3px;gap:5px 12px}
+.index{font:12px var(--mono);color:#7c909a}
+.figureTitle{gap:8px}
+.scaleToggle{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer}
+.scaleToggle input{margin:0;accent-color:var(--teal)}
+.legend{font-size:12px;color:var(--muted);gap:5px 14px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:14px;border-top:2px solid var(--swatch)}
+.legend b{font:12px var(--mono);color:var(--ink);min-width:70px}
+.plot{position:relative;cursor:crosshair;touch-action:pan-y;user-select:none;outline-offset:0;height:clamp(151px,17.8vh,240px)}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bottom{gap:6px 16px}
+#reset{padding:4px 10px;color:var(--teal)}
+.breakdown{margin-top:16px;padding:0 18px}
+.breakdown summary{padding:14px 0;cursor:pointer;font-weight:600}
+.tableWrap{overflow-x:auto;padding:0 0 5px}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;white-space:nowrap}
+th,td{padding:9px 12px;border-top:1px solid var(--line)}
+th{font-weight:550;color:var(--muted);background:#f5f8f8}
+th:first-child,td:first-child{text-align:left}
+tbody td{font-family:var(--mono)}
+tbody tr:last-child{font-weight:600;background:var(--tint)}
+.breakdown p{padding:6px 0 14px}
+footer{padding:18px 0 26px;line-height:1.7}
+.license{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.license summary{cursor:pointer;color:var(--teal);font-weight:600}
+.license p{margin:8px 0}
+.license pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 var(--mono);color:var(--ink)}
+@media(max-width:1050px){.layout{grid-template-columns:235px minmax(0,1fr);gap:12px}aside .section{padding:13px}.total{min-width:152px;padding:9px 12px}.total strong{font-size:17px}.toolbar,figure{padding-inline:12px}.legend{gap:5px 8px}.switch button{padding:5px 7px}.wrap{padding-inline:16px}}
+@media(max-width:790px){.layout{display:flex;flex-direction:column;align-items:stretch}aside.card{display:contents}.section{border:1px solid var(--line);background:var(--paper);border-radius:10px;order:2}.section:first-child{order:0}#channels{grid-template-columns:repeat(auto-fit,minmax(134px,1fr));margin:8px 0 4px}.intro{grid-template-columns:1fr;padding:16px 0;gap:12px}.total{flex:1;min-width:0}.total strong{font-size:16px}header .subtitle,.separator{display:none}.toolbar{gap:7px 11px}.readout{padding-inline:12px}.wrap{padding-inline:11px}.legend{width:100%}.plot{height:175px}#statusNote{margin-top:7px}}
+@media(max-width:500px){.brand{font-size:18px}.brand svg{width:25px}.version,header .primary svg{display:none}header>.wrap{height:54px}.actions{gap:6px}.total{padding:8px}.total strong{font-size:15px}.total .flex{gap:4px}.control>.small{display:none}.legend{justify-content:space-between}.legend b{min-width:55px;font-size:11px}.readout{gap:2px 7px}.readout b{font-size:12px}#metadata{gap:4px 12px}}
+@media print{body{background:white}.actions,#reset,#pin{display:none}.layout{display:block}.card{box-shadow:none}aside{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px}.section{border:0!important;break-inside:avoid}figure{break-inside:avoid}.plot{height:150px}.wrap{padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap flex between">
+    <div class="flex">
+      <div class="brand flex">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#06756d"/><path d="M4 19h28" stroke="#70bbb1"/><path d="M4 19C9 19 8 6 13 6S16 29 21 29 23 14 27 14 28 19 32 19" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg>
+        <span>Direct<b>ICC</b></span><span class="version" id="version"></span>
+      </div>
+      <span class="separator"></span><span class="subtitle" data-i="subtitle"></span>
+    </div>
+    <div class="flex actions">
+      <button type="button" class="outline" id="locale">English</button>
+      <button type="button" class="primary flex" id="csv">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg>
+        <span data-i="csv"></span>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <div class="flex"><h1 id="heading"></h1><span id="source" class="tag"></span></div>
+      <div id="metadata" class="flex"></div>
+    </div>
+    <div id="totals"></div>
+  </div>
+  <div id="warning" hidden></div>
+  <div class="layout">
+    <aside class="card">
+      <section class="section">
+        <div class="flex between"><h2 data-i="partial"></h2><div class="switch" id="model"></div></div>
+        <div id="channels"></div>
+        <p class="small" data-i="fraction"></p>
+      </section>
+      <section class="section">
+        <div class="flex between"><h2 id="selected"></h2><span id="rating" class="status"></span></div>
+        <dl id="numbers"></dl>
+        <p class="note" id="statusNote"></p>
+      </section>
+      <section class="section">
+        <h2 data-i="sensitivity"></h2>
+        <dl id="deltas"></dl>
+        <p class="note" data-i="estimate"></p>
+      </section>
+    </aside>
+    <article class="card">
+      <div class="toolbar flex between">
+        <div class="control flex"><span class="small" data-i="region"></span><div class="switch" id="region"></div></div>
+        <div class="control flex"><span class="small" data-i="axis"></span><div class="switch" id="axis"></div></div>
+        <div class="control flex"><label for="component" class="small" data-i="component"></label><select id="component"></select></div>
+      </div>
+      <div class="readout flex">
+        <span>r / a₀ <b id="radius"></b></span><span>r (fm) <b id="fm"></b></span>
+        <span id="zone"></span><button type="button" id="pin"></button>
+      </div>
+      <div id="charts"></div>
+      <div class="bottom flex between">
+        <span class="small" data-i="hint"></span><button type="button" id="reset" data-i="reset"></button>
+      </div>
+    </article>
+  </div>
+  <details class="card breakdown">
+    <summary id="breakTitle"></summary>
+    <div class="tableWrap">
+      <table><thead id="termHead"></thead><tbody id="terms"></tbody></table>
+    </div>
+    <p class="small" data-i="termNote"></p>
+  </details>
+  <footer>
+    <p id="domain"></p>
+    <p data-i="privacy"></p>
+    <details class="license">
+      <summary>© 2026 Qingxiang Miao · <span data-i="license">查看器许可 / MIT License</span></summary>
+      <p data-i="scope"></p>
+      <pre id="license-text">MIT License
+
+Copyright (c) 2026 Qingxiang Miao
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    </details>
+  </footer>
+</main>
+<noscript>请启用 JavaScript 查看曲线，或直接打开同目录 CSV 文件。 Enable JavaScript to view plots, or read the accompanying CSVs.</noscript>
+<script type="application/json" id="dataset">__DIRECTICC_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {summary: S, profiles} = JSON.parse($("dataset").textContent);
+const words = {
+  subtitle: ["离线径向查看器", "Offline radial inspector"],
+  heading: ["径向积分", "Radial integrals"],
+  synthetic: ["合成示例 · 仅数值验证", "Synthetic · numerical test only"],
+  supplied: ["自备波函数", "Supplied wavefunctions"],
+  csv: ["导出曲线 CSV", "Profile CSV"],
+  partial: ["末态分波", "Final waves"],
+  count: ["分波", "waves"],
+  fraction: ["条形表示该分波占已计算 α 之和的比例。", "Bars show the fraction of the supplied α sum."],
+  missing: ["仅为部分和。缺少的末态 κ", "Partial sum only. Missing final κ"],
+  sum: ["合计", "sum"],
+  incomplete: ["部分和", "partial"],
+  selected: ["分波", "Wave"],
+  sensitivity: ["振幅敏感度 δM", "Sensitivity of M"],
+  quadrature: ["求积阶数", "Quadrature"], interpolation: ["样条次数", "Spline degree"],
+  origin: ["原点延拓", "Origin fit"], tail: ["末端 20%", "Last 20%"],
+  roundoff: ["舍入与求和", "Rounding"],
+  condition: ["相消指标", "Cancellation"],
+  estimate: ["各项相加得到 δM。该指标只反映当前离散数据的数值敏感度，不能表征物理不确定度。",
+             "δM is the sum of the five terms. It measures sensitivity to the sampled data and numerical choices, not physical uncertainty."],
+  PASS: ["该分波通过局部数值检查。", "Local numerical checks passed for this wave."],
+  REVIEW: ["请检查网格、归一化、尾段和相消。", "Review the grid, normalization, tail and cancellation."],
+  WEAK: ["对总量的估计影响小，分波自身相对精度不足。", "Small estimated effect on the sum. Relative accuracy is unresolved."],
+  region: ["半径", "Range"], auto: ["主区间", "Focus"], full: ["全域", "Full"], inner: ["核内", "Inside R"],
+  axis: ["横轴", "Axis"], log: ["对数", "Log"], linear: ["线性", "Linear"],
+  component: ["复数", "Display"], both: ["实部与虚部", "Real & imaginary"], im: ["虚部", "Imaginary"], re: ["实部", "Real"],
+  abs: ["模长", "Magnitude"], compare: ["对照 SC / NP 虚部", "SC / NP imaginary"],
+  difference: ["差值 SC − NP 虚部", "SC − NP imaginary"],
+  lock: ["已固定 · 解除", "Pinned · release"], track: ["跟随光标", "Tracking"],
+  inside: ["核内", "Inside R"], outside: ["核外", "Outside R"], atR: ["核面", "Surface"],
+  wave: ["径向波函数", "Reduced waves"], integrand: ["被积函数", "Integrand"],
+  scale: ["各自除以峰值", "Scale each to peak"],
+  scaleHint: ["仅改变波函数图。峰值取可见区间内的最大绝对值，图例仍显示原值。", "Display only. Divide each wave by its visible absolute maximum. The legend keeps the original values."],
+  raw: ["原值", "Raw"],
+  license: ["查看器许可 · MIT", "Viewer license · MIT"],
+  scope: ["MIT 许可覆盖内嵌的查看器代码。用户提供的波函数及其计算结果需按各自的权限处理。",
+          "The MIT license covers the embedded viewer code. Check permissions separately for supplied wavefunctions and their results."],
+  breakdown: ["核内外分项积分", "Radial terms by region"],
+  term: ["分项", "Term"], coefficient: ["系数", "Coefficient"],
+  termNote: ["R₁、R₂、R₃ 列出未乘系数的复积分。M 行为加权和，以上数值按完整区间计算，不受视图缩放影响。",
+             "R₁, R₂ and R₃ are unweighted complex integrals. M is their weighted sum. Zooming preserves these full-domain values."],
+  cumulative: ["累积积分", "Cumulative integral"], bound: ["束缚态", "Bound"], free: ["连续态", "Continuum"],
+  reset: ["重置视图", "Reset view"],
+  hint: ["移动光标联读三图，单击固定，横拖放大。方向键逐点移动。", "Hover to inspect all plots. Click to pin, drag to zoom, use arrow keys to step."],
+  domain: ["采样点", "samples"], limits: ["积分区间", "Integral range"],
+  privacy: ["本页离线运行，内含波函数采样值。只在获准时分享。曲线抽样显示，积分使用全部网格。", "Offline file containing wave samples. Share only with permission. Curves are sampled, integrals use the full grids."],
+};
+const state = {lang:0, model:"SC", k:S.grids[0].kappa, component:"both", spinor:"G",
+               region:"auto", axis:"linear", pinned:false, scaled:false, cursor:0, lo:0, hi:0};
+const t = key => words[key] ? words[key][state.lang] : key;
+const num = (v, places=4) => v == null ? "—" : v === 0 ? "0" : v.toExponential(places);
+const short = n => Number(n.toPrecision(7)).toString();
+const profile = () => profiles[state.k];
+const x = () => profile().r_a0;
+const partial = () => S.partials.find(p => p.kappa === state.k && p.model === state.model);
+const colors = ["#087970", "#bf5029", "#3264ab", "#84469c"];
+const make = (name, className, text) => {
+  const e = document.createElement(name);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+};
+function button(text, active, action) {
+  const b = make("button", null, text);
+  b.type = "button";
+  b.setAttribute("aria-pressed", String(active));
+  b.onclick = action;
+  return b;
+}
+function options(id, keys, change) {
+  const box = $(id);
+  const focused = box.contains(document.activeElement);
+  const buttons = keys.map(key => button(t(key), state[id] === key, () => change(key)));
+  box.replaceChildren(...buttons);
+  if (focused) buttons[keys.indexOf(state[id])]?.focus({preventScroll:true});
+}
+function list(id, rows) {
+  $(id).replaceChildren(...rows.flatMap(([label, v]) => [make("dt", null, label), make("dd", null, num(v))]));
+}
+function header() {
+  document.documentElement.lang = state.lang ? "en" : "zh-Hans";
+  document.querySelectorAll("[data-i]").forEach(e => e.textContent = t(e.dataset.i));
+  $("heading").textContent = `${S.multipole} · ${t("heading")}`;
+  document.title = "DirectICC · " + $("heading").textContent;
+  $("version").textContent = "v" + S.directicc;
+  $("locale").textContent = state.lang ? "中文" : "English";
+  $("source").dataset.synthetic = String(S.synthetic);
+  $("source").textContent = t(S.synthetic ? "synthetic" : "supplied");
+  const meta = [`Eγ = ${short(S.photon_energy_keV)} keV`, `R = ${short(S.radius_fm)} fm`,
+                `κᵢ = ${S.initial_kappa}`, `${S.grids.length} / ${S.allowed_kappa.length} ${t("count")}`];
+  $("metadata").replaceChildren(...meta.map(label => make("span", null, label)));
+  $("totals").replaceChildren(...Object.entries(S.totals).map(([m, v]) => {
+    const panel = make("div", "total");
+    const line = make("div", "flex between");
+    line.append(make("span", null, `${m} · α ${t(v.complete ? "sum" : "incomplete")}`),
+                make("span", "status " + v.status, v.status));
+    panel.append(line, make("strong", null, num(v.alpha, 6)));
+    return panel;
+  }));
+  $("warning").hidden = !S.missing_kappa.length;
+  $("warning").textContent = t("missing") + " = " + S.missing_kappa.join(", ");
+}
+function sidebar() {
+  options("model", ["SC", "NP"], key => {
+    state.model = key;
+    sidebar();
+    redraw();
+  });
+  const group = S.partials.filter(p => p.model === state.model);
+  const total = S.totals[state.model].alpha;
+  const focused = $("channels").contains(document.activeElement);
+  const buttons = group.map(row => {
+    const fraction = total > 0 ? row.alpha / total : 0;
+    const b = button(null, row.kappa === state.k, () => {
+      state.k = row.kappa;
+      sidebar();
+      setRegion(state.region === "custom" ? "auto" : state.region);
+    });
+    b.className = "wave";
+    const line = make("div", "flex between");
+    line.append(make("b", null, `κ = ${row.kappa}`), make("span", "fraction", total ? (100*fraction).toFixed(2)+"%" : "—"));
+    if (row.status!=="PASS") line.append(make("span","status "+row.status,row.status));
+    const track = make("div", "track");
+    const fill = make("span");
+    fill.style.width = (fraction * 100) + "%";
+    track.append(fill);
+    b.append(line, make("div", "num", "α = " + num(row.alpha)), track);
+    return b;
+  });
+  $("channels").replaceChildren(...buttons);
+  if (focused) buttons[group.findIndex(p => p.kappa === state.k)]?.focus({preventScroll:true});
+  const p = partial();
+  $("selected").textContent = `${t("selected")} κ = ${state.k} · ${state.model}`;
+  $("rating").textContent = p.status;
+  $("rating").className = "status " + p.status;
+  list("numbers", [["Re M", p.amplitude.re], ["Im M", p.amplitude.im], ["δM", p.delta_m],
+                   ["δM / |M|", p.relative_sensitivity], ["δα", p.delta_alpha], [t("condition"), p.condition]]);
+  $("statusNote").textContent = t(p.status);
+  $("statusNote").className = "note" + (p.status === "PASS" ? "" : " attention");
+  list("deltas", Object.entries(p.sensitivity).map(([key, v]) => [t(key), v]));
+  decomposition(p);
+}
+function decomposition(p) {
+  $("breakTitle").textContent = t("breakdown") + " · κ = " + p.kappa + " · " + p.model;
+  const head = make("tr");
+  for (const key of [t("term"), t("coefficient"), "Re · "+t("inside"), "Im · "+t("inside"),
+                     "Re · "+t("outside"), "Im · "+t("outside"), "Re · "+t("sum"), "Im · "+t("sum")]) {
+    head.append(make("th",null,key));
+  }
+  $("termHead").replaceChildren(head);
+  const rows = ["R₁","R₂","R₃","M"].map((label,j) => {
+    const a = j===3 ? p.inner.amplitude : p.inner.radial[j];
+    const b = j===3 ? p.outer.amplitude : p.outer.radial[j];
+    const total = j===3 ? p.amplitude : {re:a.re+b.re,im:a.im+b.im};
+    const row = make("tr");
+    const cells = [label,j===3 ? "—" : String(p.coefficients[j]),
+                   ...[a.re,a.im,b.re,b.im,total.re,total.im].map(v=>num(v,6))];
+    row.append(...cells.map(value=>make("td",null,value)));
+    return row;
+  });
+  $("terms").replaceChildren(...rows);
+}
+const specs = ["wave", "integrand", "cumulative"];
+const charts = specs.map((key, index) => {
+  const fig = make("figure");
+  const caption = make("figcaption");
+  const titles = make("div", "figureTitle flex");
+  const heading = make("h3");
+  titles.append(make("span", "index", "0" + (index + 1)), heading);
+  if (index === 0) {
+    const toggle = make("div", "switch");
+    toggle.id = "spinor";
+    titles.append(toggle);
+    const scale = make("label", "scaleToggle"), check = make("input"), hint = make("span");
+    check.type = "checkbox";
+    check.id = "scaled";
+    hint.id = "scaleHint";
+    check.onchange = () => { state.scaled = check.checked; redraw(); };
+    scale.append(check,hint);
+    titles.append(scale);
+  }
+  const legend = make("div", "legend flex");
+  caption.append(titles, legend);
+  const plot = make("div", "plot");
+  plot.tabIndex = 0;
+  plot.setAttribute("role", "slider");
+  const base = make("canvas"), overlay = make("canvas");
+  plot.append(base, overlay);
+  fig.append(caption, plot);
+  $("charts").append(fig);
+  return {key, heading, plot, legend, base, overlay};
+});
+function controls() {
+  $("scaleHint").textContent = t("scale");
+  $("scaleHint").title = t("scaleHint");
+  $("scaled").checked = state.scaled;
+  options("region", ["auto","full","inner"], key => setRegion(key));
+  options("axis", ["linear","log"], key => {
+    state.axis = key;
+    controls();
+    redraw();
+  });
+  options("spinor", ["G","F"], key => {
+    state.spinor = key;
+    controls();
+    redraw();
+  });
+  $("component").replaceChildren(...["both","re","im","abs","compare","difference"].map(key => {
+    const option = make("option", null, t(key));
+    option.value = key;
+    return option;
+  }));
+  $("component").value = state.component;
+}
+function series(key) {
+  const p = profile();
+  if (key === "wave") {
+    const c = state.spinor;
+    return [[t("bound")+" "+c, p["bound_"+c], colors[0]], [t("free")+" "+c, p["continuum_"+c], colors[1]]];
+  }
+  const re = p[state.model+"_"+key+"_re"], im = p[state.model+"_"+key+"_im"];
+  const sc = p["SC_"+key+"_im"], np = p["NP_"+key+"_im"];
+  switch (state.component) {
+    case "compare": return [["SC Im", sc, colors[0]], ["NP Im", np, colors[1], true]];
+    case "difference": return [["Im (SC − NP)", sc.map((v,i) => v-np[i]), colors[3]]];
+    case "abs": return [["|·|", re.map((v,i) => Math.hypot(v, im[i])), colors[0]]];
+    case "re": return [["Re", re, colors[2]]];
+    case "im": return [["Im", im, colors[1]]];
+    default: return [["Re", re, colors[2]], ["Im", im, colors[1]]];
+  }
+}
+function newCanvas(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const ratio = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = Math.round(ratio*w);
+  canvas.height = Math.round(ratio*h);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  ctx.font = '11px "Cascadia Mono", Consolas, monospace';
+  return {ctx, w, h};
+}
+function stroke(ctx, a, b, c, d, color, dash=[], size=1) {
+  ctx.beginPath();
+  ctx.moveTo(a,b);
+  ctx.lineTo(c,d);
+  ctx.strokeStyle=color;
+  ctx.lineWidth=size;
+  ctx.setLineDash(dash);
+  ctx.stroke();
+}
+function tick(v) {
+  if (v === 0) return "0";
+  if (Math.abs(v) < 0.001 || Math.abs(v) >= 1000) return v.toExponential(1).replace(".0e","e");
+  return Number(v.toPrecision(3)).toString();
+}
+function draw(chart) {
+  const {ctx,w,h} = newCanvas(chart.base);
+  chart.ctx = newCanvas(chart.overlay).ctx;
+  chart.heading.textContent = t(chart.key) + ["", "   dM / dx", "   M(≤x)"][specs.indexOf(chart.key)];
+  chart.plot.setAttribute("aria-label", chart.heading.textContent + " · r / a₀");
+  chart.plot.setAttribute("aria-valuemin", state.lo);
+  chart.plot.setAttribute("aria-valuemax", state.hi);
+  const scaled = chart.key === "wave" && state.scaled;
+  const lines = series(chart.key).map(([label, values, color, dashed]) => {
+    if (!scaled) return [label, values, color, dashed, values];
+    let peak = 0;
+    for (let i=state.lo; i<=state.hi; i++) peak = Math.max(peak, Math.abs(values[i]));
+    const display = peak ? values.map((v,i) => i < state.lo || i > state.hi ? 0 : v/peak) : values;
+    return [label + " · " + t("raw"), display, color, dashed, values];
+  });
+  chart.lines = lines;
+  chart.legend.replaceChildren(...lines.map(([name, values, color, dash]) => {
+    const item = make("span");
+    const icon = make("i");
+    icon.style.setProperty("--swatch", color);
+    if (dash) icon.style.borderTopStyle = "dashed";
+    item.append(icon, name, make("b"));
+    return item;
+  }));
+  if (w < 100 || h < 50) return;
+  const left=62, right=w-17, top=13, bottom=h-27;
+  const {lo,hi} = state;
+  const radii=x(), log=state.axis === "log";
+  const transform=log ? Math.log10 : v => v;
+  const a=!log && lo===0 && radii[lo]<0.03*radii[hi] ? 0 : transform(radii[lo]);
+  const b=transform(radii[hi]);
+  const pos=v => left + (right-left)*(transform(v)-a)/(b-a);
+  let min=0,max=0;
+  for (const [,values] of lines) {
+    for (let i=lo;i<=hi;i++) {
+      min=Math.min(min,values[i]);
+      max=Math.max(max,values[i]);
+    }
+  }
+  if (min === max) { min=-1; max=1; }
+  const span=max-min;
+  const y=v => bottom - (bottom-top) * (v-min+0.055*span) / (1.11*span);
+  Object.assign(chart,{left,right,top,bottom,pos,y,w,h});
+  const surface=pos(S.surface_r_a0);
+  if (surface>left) {
+    ctx.fillStyle="#eff8f5";
+    ctx.fillRect(left,top,Math.min(right,surface)-left,bottom-top);
+  }
+  ctx.textAlign="right";
+  ctx.textBaseline="middle";
+  ctx.fillStyle="#58707b";
+  const step = span/4;
+  const unit = 10**Math.floor(Math.log10(step));
+  const dy = [1,2,2.5,5,10].map(n=>n*unit).find(n=>n>=step) || step;
+  if (dy>0 && Number.isFinite(dy)) {
+    for (let j=Math.ceil(min/dy);j<=Math.floor(max/dy);j++) {
+      const v = j*dy;
+      stroke(ctx,left,y(v),right,y(v),v === 0 ? "#aebfc6" : "#e3eaed");
+      ctx.fillText(tick(v),left-8,y(v),left-9);
+    }
+  }
+  const count=Math.max(4,Math.floor((right-left)/76));
+  ctx.textAlign="center";
+  ctx.textBaseline="top";
+  const xticks=[];
+  if (log && b-a>=2) {
+    for (let p=Math.ceil(a);p<=b;p+=Math.ceil((b-a)/count)) xticks.push(10**p);
+  } else {
+    const unitX=(b-a)/count;
+    const exp=10**Math.floor(Math.log10(unitX));
+    const dx=[1,2,2.5,5,10].map(n=>n*exp).find(n=>n>=unitX) || unitX;
+    if (dx>0 && Number.isFinite(dx)) {
+      const first=Math.ceil(a/dx);
+      for(let j=0;j<=count+1;j++) {
+        const u=(first+j)*dx;
+        if (u>b) break;
+        xticks.push(log ? 10**u : u);
+      }
+    }
+  }
+  for (const v of xticks) {
+    const px=pos(v);
+    stroke(ctx,px,top,px,bottom,"#e6edef");
+    if (px<right-45) ctx.fillText(tick(v),px,bottom+7);
+  }
+  ctx.textAlign="right";
+  ctx.fillText("r / a₀",right,bottom+7);
+  stroke(ctx,left,bottom,right,bottom,"#c9d6da");
+  if (surface>=left && surface<=right && (log || surface-left>4)) {
+    stroke(ctx,surface,top,surface,bottom,"#4f9188",[4,3]);
+    ctx.fillStyle="#317166";
+    ctx.fillText("R",Math.max(left+10,surface-8),top-11);
+  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left,top,right-left,bottom-top);
+  ctx.clip();
+  for (const [,values,color,dash] of lines) {
+    ctx.beginPath();
+    ctx.strokeStyle=color;
+    ctx.lineJoin="round";
+    ctx.lineWidth=1.9;
+    ctx.setLineDash(dash ? [5,5] : []);
+    for (let i=lo;i<=hi;i++) {
+      const px=pos(radii[i]), py=y(values[i]);
+      if (i===lo) ctx.moveTo(px,py);
+      else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+let drag=null;
+function inspect() {
+  const i = state.cursor, radius=x()[i];
+  $("radius").textContent = num(radius,5);
+  $("fm").textContent = num(radius*S.constants.a0_fm,5);
+  $("zone").textContent = t(radius===S.surface_r_a0 ? "atR" : radius<S.surface_r_a0 ? "inside" : "outside");
+  $("pin").textContent=t(state.pinned ? "lock" : "track");
+  $("pin").disabled=!state.pinned;
+  for (const chart of charts) {
+    if (!chart.pos) continue;
+    const {ctx,top,bottom,pos,y,w,h}=chart;
+    const px=pos(radius);
+    ctx.clearRect(0,0,w,h);
+    if (drag) {
+      const start=pos(x()[drag.from]);
+      ctx.fillStyle="#06756d1a";
+      ctx.fillRect(start,top,px-start,bottom-top);
+    }
+    stroke(ctx,px,top,px,bottom,state.pinned ? "#166057" : "#657c88",[3,3]);
+    const values=[];
+    chart.lines.forEach(([label,v,color,dash,raw],j) => {
+      const value=num(raw[i],3);
+      values.push(label + " " + value);
+      chart.legend.children[j].querySelector("b").textContent = value;
+      ctx.beginPath();
+      ctx.arc(px,y(v[i]),3.5,0,2*Math.PI);
+      ctx.fillStyle=color;
+      ctx.fill();
+      ctx.setLineDash([]);
+      ctx.lineWidth=1.2;
+      ctx.strokeStyle="white";
+      ctx.stroke();
+    });
+    chart.plot.setAttribute("aria-valuenow",i);
+    chart.plot.setAttribute("aria-valuetext", "r/a0 " + num(radius) + ", " + values.join(", "));
+  }
+}
+function redraw() {
+  if (state.hi<=state.lo) return;
+  for (const c of charts) draw(c);
+  inspect();
+  const grid = S.grids.find(g=>g.kappa===state.k);
+  $("domain").textContent = `κ = ${state.k}  ·  ${t("limits")} [0, ${short(grid.end_r_a0)}] a₀  ·  R / a₀ = ${num(S.surface_r_a0)}  ·  ${grid.profile_points} ${t("domain")}`;
+}
+function setRegion(key) {
+  const r=x();
+  state.region=key;
+  state.pinned=false;
+  state.lo=0;
+  state.hi=r.length-1;
+  state.axis=key==="full" ? "log" : "linear";
+  if (key==="inner") {
+    state.hi=r.indexOf(S.surface_r_a0);
+  } else if (key==="auto") {
+    const p=profile();
+    const re=p[state.model+"_integrand_re"], im=p[state.model+"_integrand_im"];
+    const magnitude=re.map((v,i)=>Math.hypot(v,im[i]));
+    const peak=Math.max(...magnitude);
+    if (peak>0) {
+      let last=magnitude.length-1;
+      while (last>1 && magnitude[last]<0.002*peak) last--;
+      const limit=r[last]*1.12;
+      while(state.hi>last+1 && r[state.hi]>limit) state.hi--;
+    }
+  }
+  state.cursor=state.hi;
+  if (key==="auto") {
+    const p=profile(), re=p[state.model+"_integrand_re"], im=p[state.model+"_integrand_im"];
+    let best=-1;
+    for (let i=state.lo;i<=state.hi;i++) {
+      const v=Math.hypot(re[i],im[i]);
+      if (v>best) { best=v; state.cursor=i; }
+    }
+  }
+  controls();
+  redraw();
+}
+function nearest(chart,event) {
+  const px=event.clientX-chart.plot.getBoundingClientRect().left;
+  let a=state.lo,b=state.hi;
+  while (b-a>1) {
+    const m=Math.floor((a+b)/2);
+    if (chart.pos(x()[m])<=px) a=m;
+    else b=m;
+  }
+  return Math.abs(chart.pos(x()[a])-px) <= Math.abs(chart.pos(x()[b])-px) ? a : b;
+}
+for (const chart of charts) {
+  const e=chart.plot;
+  e.addEventListener("pointermove", event=>{
+    if (!drag && state.pinned) return;
+    if (drag && event.pointerId!==drag.id) return;
+    state.cursor=nearest(chart,event);
+    inspect();
+  });
+  e.addEventListener("pointerdown", event=>{
+    if (event.button!==0 || drag) return;
+    e.setPointerCapture(event.pointerId);
+    state.cursor=nearest(chart,event);
+    drag={from:state.cursor,id:event.pointerId,pixel:event.clientX};
+    inspect();
+  });
+  e.addEventListener("pointerup",event=>{
+    if (!drag || drag.id!==event.pointerId) return;
+    const {from,pixel}=drag;
+    drag=null;
+    const to=nearest(chart,event);
+    if (Math.abs(event.clientX-pixel)>7 && Math.abs(from-to)>=2) {
+      state.lo=Math.min(from,to);
+      state.hi=Math.max(from,to);
+      state.region="custom";
+      state.cursor=to;
+      state.pinned=false;
+      controls();
+      redraw();
+    } else {
+      state.pinned=!state.pinned;
+      state.cursor=to;
+      inspect();
+    }
+  });
+  e.addEventListener("pointercancel",()=>{drag=null; inspect();});
+  e.addEventListener("dblclick",()=>setRegion("auto"));
+  e.addEventListener("keydown",event=>{
+    const key=event.key;
+    if (!["ArrowLeft","ArrowRight","ArrowDown","ArrowUp","Home","End","Escape","Enter"," "].includes(key)) return;
+    event.preventDefault();
+    if (key==="Escape") { state.pinned=false; drag=null; }
+    else if (key==="Enter" || key===" ") state.pinned=!state.pinned;
+    else {
+      state.pinned=true;
+      if (key==="Home") state.cursor=state.lo;
+      else if (key==="End") state.cursor=state.hi;
+      else {
+        const direction=key==="ArrowLeft" || key==="ArrowDown" ? -1 : 1;
+        state.cursor=Math.max(state.lo,Math.min(state.hi,state.cursor+direction));
+      }
+    }
+    inspect();
+  });
+}
+$("component").onchange=event=>{state.component=event.target.value; redraw();};
+$("pin").onclick=()=>{state.pinned=false; inspect();};
+$("reset").onclick=()=>setRegion("auto");
+$("locale").onclick=()=>{
+  state.lang=1-state.lang;
+  header();
+  sidebar();
+  controls();
+  redraw();
+};
+$("csv").onclick=()=>{
+  const p=profile(), names=Object.keys(p);
+  const rows=[names.join(",")];
+  for (let i=0;i<x().length;i++) rows.push(names.map(k=>p[k][i]).join(","));
+  const blob=new Blob([rows.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"});
+  const a=make("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="profile_"+state.k+".csv";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+header();
+sidebar();
+setRegion("auto");
+new ResizeObserver(()=>redraw()).observe($("charts"));
+window.addEventListener("beforeprint",redraw);
+window.addEventListener("afterprint",redraw);
+</script>
+</body>
+</html>

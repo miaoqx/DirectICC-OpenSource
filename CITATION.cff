@@ -1,0 +1,16 @@
+cff-version: "1.2.0"
+message: "If you use DirectICC in your research, please cite the software version you used."
+type: software
+title: "DirectICC Open Source"
+version: "1.0.0"
+authors:
+  - family-names: "Miao"
+    given-names: "Qingxiang"
+    website: "https://github.com/miaoqx"
+license: "MIT"
+abstract: "Radial integrals and numerical diagnostics for internal conversion using supplied reduced electron wavefunctions, with an offline inspector and synthetic reference checks."
+keywords:
+  - "internal conversion"
+  - "nuclear physics"
+  - "radial integration"
+  - "electron wavefunctions"
